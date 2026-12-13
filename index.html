@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>プライベートトーク</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#12161d);--ink:light-dark(#1d2129,#e8ecf2);--sub:light-dark(#6b7380,#97a0ad);--line:light-dark(#e6e9ee,#252c37);--chat:light-dark(#8eaed4,#1b2433);--mine:light-dark(#62d46f,#3fa951);--mineInk:#0d2611;--other:light-dark(#fff,#2b3443);--bar:light-dark(#22324a,#0c1118);--acc:#2fbf4a;--field:light-dark(#f4f6f8,#1b2129);--err:light-dark(#b01c1c,#ff9b9b)}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "M PLUS Rounded 1c","Hiragino Maru Gothic ProN",system-ui,sans-serif;overflow:hidden}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;min-height:44px}
+button:focus-visible,textarea:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.gate{position:fixed;inset:0;z-index:20;background:var(--bar);display:grid;place-items:center;padding:20px;padding-top:max(20px,env(safe-area-inset-top));overflow-y:auto}
+.gate form{width:min(380px,100%);background:var(--bg);border-radius:24px;padding:26px 22px;display:grid;gap:12px}
+.mark{width:72px;height:72px;border-radius:22px;background:var(--acc);display:grid;place-items:center;justify-self:center}
+.gate h1{margin:0;text-align:center;font-size:26px;font-weight:800;line-height:1.2}
+.gate p{margin:0;font-size:14px;color:var(--sub);text-align:center}
+.gate label{display:grid;gap:4px;font-size:14px;font-weight:700}
+.gate label.ck{display:flex;align-items:center;gap:8px;font-weight:500}
+.gate label.ck input{width:22px;height:22px;min-height:0}
+.gate input{border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:16px;background:var(--field);min-height:46px}
+.gate .err{color:var(--err);font-weight:700}
+.gate .ok{color:var(--acc);font-weight:700}
+.big{background:var(--acc);color:#05230c;border-radius:14px;font-weight:800;font-size:17px;min-height:50px}
+.big:disabled{opacity:.5}
+.link{color:var(--sub);font-size:14px;text-decoration:underline}
+.danger{background:light-dark(#ffe1e1,#4a2020);color:light-dark(#a01818,#ffb3b3);border-radius:14px;font-weight:700}
+.gate hr{border:0;border-top:1px solid var(--line);margin:4px 0}
+.gate h2{margin:0;font-size:17px}
+</style>
+
+<div class="gate" id="join">
+<form id="joinForm" autocomplete="off">
+<div class="mark" aria-hidden="true"><svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="#05230c" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></div>
+<h1 class="appTitle">プライベートトーク</h1>
+<p id="joinMsg">接続しています…</p>
+<label>ニックネーム<input id="nick" maxlength="20" placeholder="例：ゆき" autocomplete="nickname"></label>
+<label>入室パスワード<input id="pw" type="password" autocomplete="current-password"></label>
+<label class="ck"><input type="checkbox" id="remember">この端末で入室状態を記憶する</label>
+<p class="err" id="joinErr" role="alert"></p>
+<button type="submit" class="big" id="joinBtn" disabled>入室する</button>
+<button type="button" class="link" id="toAdmin">管理者メニュー</button>
+</form>
+</div>
+
+<div class="gate" id="admin" hidden>
+<form id="adminLogin" autocomplete="on">
+<h1>管理者メニュー</h1>
+<p>管理者のメールアドレスとパスワードでログインします。</p>
+<label>メールアドレス<input id="aEmail" type="email" autocomplete="username"></label>
+<label>パスワード<input id="aPw" type="password" autocomplete="current-password"></label>
+<p class="err" id="aErr" role="alert"></p>
+<button type="submit" class="big">ログイン</button>
+<button type="button" class="link" data-back>入室画面に戻る</button>
+</form>
+<form id="adminPanel" hidden autocomplete="off">
+<h1>管理者メニュー</h1>
+<p id="aWho"></p>
+<h2>入室パスワードを設定・変更</h2>
+<p style="text-align:start">変更すると、全員がログアウトされ、新しいパスワードで入り直しになります。それまでのメッセージは表示されなくなります。</p>
+<label>新しい入室パスワード（8文字以上）<input id="nPw" type="password" autocomplete="new-password"></label>
+<label>もう一度<input id="nPw2" type="password" autocomplete="new-password"></label>
+<p id="nMsg" role="alert"></p>
+<button type="submit" class="big" id="nBtn">入室パスワードを保存</button>
+<hr>
+<h2>メッセージの全削除</h2>
+<p style="text-align:start">過去のメッセージをすべてサーバーから消します。元に戻せません。</p>
+<button type="button" class="danger" id="wipe">全メッセージを削除</button>
+<button type="button" class="danger" id="wipeOk" hidden>本当に削除する</button>
+<p id="wMsg" role="alert"></p>
+<hr>
+<button type="button" class="link" id="aOut">ログアウトして入室画面へ</button>
+</form>
+</div>
+
+<style>
+#app{height:100dvh;display:flex;flex-direction:column;background:var(--chat)}
+header{display:flex;align-items:center;gap:6px;padding:6px 10px;padding-top:max(6px,env(safe-area-inset-top));background:var(--bar);color:#fff;min-height:56px}
+header h1{margin:0;font-size:19px;font-weight:800;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hb{color:#fff;padding:0 10px;border-radius:22px;font-weight:700;white-space:nowrap;font-size:14px}
+#msgs{flex:1;overflow-y:auto;padding:12px 12px 20px;display:flex;flex-direction:column;gap:8px;width:100%;max-width:860px;margin:0 auto}
+.day{align-self:center;background:rgba(20,30,45,.35);color:#fff;font-size:13px;padding:2px 12px;border-radius:12px;margin:8px 0}
+.row{display:flex;gap:8px;align-items:flex-end;max-width:100%}
+.row.me{flex-direction:row-reverse}
+.av{flex:none;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-weight:800;color:#fff;font-size:14px;align-self:flex-start}
+.col{display:grid;gap:3px;max-width:min(78%,520px)}
+.nm{font-size:12px;color:light-dark(#22324a,#c9d3e0)}
+.bub{padding:9px 13px;border-radius:18px;background:var(--other);white-space:pre-wrap;overflow-wrap:anywhere;text-align:start;min-height:0;line-height:1.5;box-shadow:0 1px 0 rgba(0,0,0,.08)}
+.me .bub{background:var(--mine);color:var(--mineInk)}
+.bub.stamp{font-size:24px;font-weight:800;padding:16px 20px;border-radius:22px;background:light-dark(#fff7d6,#3a3420);color:light-dark(#5a4500,#ffe28a);border:3px solid light-dark(#ffd34d,#a9862a)}
+.meta{font-size:11px;color:light-dark(#1e2b3d,#b4bfcd);display:grid;justify-items:end;line-height:1.3;flex:none}
+.row:not(.me) .meta{justify-items:start}
+.gone{align-self:center;font-size:13px;color:light-dark(#1e2b3d,#b4bfcd)}
+.empty{margin:auto;text-align:center;color:light-dark(#1e2b3d,#c9d3e0);padding:24px}
+#compose{background:var(--bg);border-top:1px solid var(--line);padding:8px;padding-bottom:max(8px,env(safe-area-inset-bottom));display:grid;gap:6px}
+#compose>*{width:100%;max-width:860px;margin:0 auto}
+#stamps{display:flex;gap:6px;overflow-x:auto}
+#stamps button{flex:none;border:2px solid light-dark(#ffd34d,#a9862a);border-radius:18px;padding:0 12px;min-height:36px;font-weight:700;font-size:14px}
+.inrow{display:flex;gap:8px;align-items:flex-end}
+#txt{flex:1;resize:none;border:1px solid var(--line);border-radius:20px;padding:9px 14px;font-size:16px;max-height:140px;background:var(--field);min-height:44px}
+#send{background:var(--acc);color:#05230c;border-radius:22px;padding:0 18px;font-weight:800}
+#send:disabled{opacity:.4}
+.sheet{position:fixed;inset:0;background:rgba(0,0,0,.45);display:grid;place-items:center;padding:16px;z-index:9}
+.card{background:var(--bg);border-radius:18px;padding:18px;width:min(380px,100%);display:grid;gap:10px}
+.card h3{margin:0;font-size:18px}
+.card input{border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:16px;background:var(--field);min-height:44px}
+.card .acts{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+.card button{border-radius:12px;padding:0 16px;font-weight:700;background:light-dark(#eef0f3,#252c37)}
+.card button.pri{background:var(--acc);color:#05230c}
+.card button.warn{background:light-dark(#ffe1e1,#4a2020);color:light-dark(#a01818,#ffb3b3)}
+.preview{font-size:14px;color:var(--sub);max-height:5em;overflow:hidden;white-space:pre-wrap;overflow-wrap:anywhere}
+</style>
+
+<div id="app" hidden>
+<header><h1 class="appTitle">プライベートトーク</h1><span id="cnt" style="font-size:13px;opacity:.85"></span><button class="hb" id="nickBtn">名前</button><button class="hb" id="lockBtn">退室</button></header>
+<div id="msgs" aria-live="polite"><p class="empty">読み込み中…</p></div>
+<form id="compose">
+<div id="stamps"></div>
+<div class="inrow"><textarea id="txt" rows="1" maxlength="2000" placeholder="メッセージを入力" aria-label="メッセージ"></textarea><button id="send" type="submit" disabled>送信</button></div>
+</form>
+</div>
+
+<div class="sheet" id="nickSheet" hidden><form class="card" id="nickForm"><h3>ニックネームを変更</h3><input id="nick2" maxlength="20" aria-label="ニックネーム" required><p style="margin:0;font-size:13px;color:var(--sub)">これから送るメッセージに使われます。</p><div class="acts"><button type="button" data-close>キャンセル</button><button class="pri" type="submit">保存</button></div></form></div>
+<div class="sheet" id="msgSheet" hidden><div class="card"><h3 id="msgH">メッセージ</h3><div class="preview" id="pv"></div><div class="acts"><button type="button" data-close>閉じる</button><button type="button" id="copyBtn">コピー</button><button type="button" class="warn" id="unsendBtn">送信取消</button></div></div></div>
+
+<script type="module">
+/* ========= 設定（ここだけ書き換えてください） ========= */
+const APP_TITLE = 'プライベートトーク';
+const firebaseConfig = {
+  apiKey: "AIzaSyDKfqG84f9qj9N_oRrFYBArhV-fYvj06NE",
+  authDomain: "linebbs-5506a.firebaseapp.com",
+  projectId: "linebbs-5506a",
+  storageBucket: "linebbs-5506a.firebasestorage.app",
+  messagingSenderId: "1024757832631",
+  appId: "1:1024757832631:web:8578816c1407aca3cd2632",
+  measurementId: "G-9WCY40FJKW"
+};
+/* ===================================================== */
+
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
+import { getAuth, signInAnonymously, onAuthStateChanged, signInWithEmailAndPassword, signOut } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
+import { getFirestore, doc, getDoc, setDoc, updateDoc, collection, query, orderBy, limit, onSnapshot, writeBatch, getDocs } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const COLORS=['#e5734b','#3f8fd9','#8a63d2','#d9a33f','#2fa58c','#d2557d','#5f7d95'];
+const STAMPS=['了解です','ありがとう','OK！','お疲れさまです','よろしくお願いします','少々お待ちください'];
+const CHECK='private-talk-ok';
+document.title=APP_TITLE;document.querySelectorAll('.appTitle').forEach(e=>e.textContent=APP_TITLE);
+
+if(!firebaseConfig.projectId){$('#joinMsg').textContent='まだFirebaseの設定がされていません。index.html の firebaseConfig を書き換えてください。';throw new Error('no config')}
+
+const fb=initializeApp(firebaseConfig);
+const auth=getAuth(fb),db=getFirestore(fb);
+const fbA=initializeApp(firebaseConfig,'admin');
+const authA=getAuth(fbA),dbA=getFirestore(fbA);
+
+/* ---- 暗号 ---- */
+const te=new TextEncoder(),td=new TextDecoder();
+const b64=u=>btoa(String.fromCharCode(...new Uint8Array(u)));
+const unb64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+const hex=u=>[...new Uint8Array(u)].map(b=>b.toString(16).padStart(2,'0')).join('');
+async function derive(pw,salt){
+  const base=await crypto.subtle.importKey('raw',te.encode(pw),'PBKDF2',false,['deriveKey']);
+  return crypto.subtle.deriveKey({name:'PBKDF2',salt:unb64(salt),iterations:250000,hash:'SHA-256'},base,{name:'AES-GCM',length:256},true,['encrypt','decrypt']);
+}
+const gateOf=async(pw,salt)=>hex(await crypto.subtle.digest('SHA-256',te.encode('gate:'+salt+':'+pw)));
+async function enc(obj,k=key){
+  const iv=crypto.getRandomValues(new Uint8Array(12));
+  const ct=await crypto.subtle.encrypt({name:'AES-GCM',iv},k,te.encode(JSON.stringify(obj)));
+  return {iv:b64(iv),ct:b64(ct)};
+}
+async function dec(iv,ct,k=key){return JSON.parse(td.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(iv)},k,unb64(ct))))}
+const plain=new Map();
+async function open(m){
+  const ck=m.iv+m.ct;if(plain.has(ck))return plain.get(ck);
+  let v;try{v=await dec(m.iv,m.ct)}catch(e){v=null}
+  plain.set(ck,v);return v;
+}
+
+/* ---- 状態 ---- */
+let me=null,lock=undefined,key=null,gen=null,gate=null,nick='',msgs=[],members=[],sel=null,unsub=[],readBusy=false;
+const store={get:k=>{try{return localStorage.getItem(k)||''}catch(e){return ''}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}},del:k=>{try{localStorage.removeItem(k)}catch(e){}}};
+const colorOf=id=>{let h=0;for(const c of String(id))h=(h*31+c.charCodeAt(0))>>>0;return COLORS[h%COLORS.length]};
+const two=n=>String(n).padStart(2,'0');
+const hm=t=>{const d=new Date(t);return two(d.getHours())+':'+two(d.getMinutes())};
+const dayKey=t=>{const d=new Date(t);return d.getFullYear()+'/'+(d.getMonth()+1)+'/'+d.getDate()};
+const dayLabel=t=>{const d=new Date(t),n=new Date();if(dayKey(t)===dayKey(n))return '今日';const y=new Date(n);y.setDate(n.getDate()-1);if(dayKey(t)===dayKey(y))return '昨日';return (d.getMonth()+1)+'月'+d.getDate()+'日('+'日月火水木金土'[d.getDay()]+')'};
+const nid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+
+/* ---- 入室 ---- */
+function joinView(msg){
+  $('#joinErr').textContent=msg||'';
+  if(lock===undefined){$('#joinMsg').textContent='接続しています…';$('#joinBtn').disabled=true;return}
+  if(lock===null){$('#joinMsg').textContent='まだ入室パスワードが設定されていません。管理者メニューから設定してください。';$('#joinBtn').disabled=true;return}
+  $('#joinMsg').textContent='ニックネームと入室パスワードを入れてください。';$('#joinBtn').disabled=false;
+}
+async function enter(k,g,gt){
+  await setDoc(doc(db,'members',me),{gen:g,gate:gt},{merge:true});
+  key=k;gen=g;gate=gt;
+  $('#join').hidden=true;$('#admin').hidden=true;$('#app').hidden=false;
+  startChat();
+}
+$('#joinForm').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const n=$('#nick').value.trim(),pw=$('#pw').value;
+  if(!n)return joinView('ニックネームを入れてください。');
+  if(!pw)return joinView('入室パスワードを入れてください。');
+  if(!me||!lock)return;
+  $('#joinBtn').disabled=true;$('#joinErr').textContent='確認しています…';
+  try{
+    const k=await derive(pw,lock.salt);
+    let ok=false;try{ok=(await dec(lock.iv,lock.ct,k)).check===CHECK}catch(x){}
+    if(!ok){$('#joinBtn').disabled=false;$('#pw').select();return joinView('入室パスワードが違います。')}
+    const gt=await gateOf(pw,lock.salt);
+    nick=n;store.set('pt-nick',n);
+    if($('#remember').checked){store.set('pt-keep',JSON.stringify({gen:lock.gen,gate:gt,k:b64(await crypto.subtle.exportKey('raw',k))}))}else store.del('pt-keep');
+    $('#pw').value='';
+    await enter(k,lock.gen,gt);
+  }catch(x){$('#joinBtn').disabled=false;joinView('入室できませんでした。通信状態を確かめて、もう一度お試しください。')}
+});
+async function tryKeep(){
+  const raw=store.get('pt-keep');nick=store.get('pt-nick');
+  if(!raw||!nick||!lock)return;
+  try{
+    const s=JSON.parse(raw);if(s.gen!==lock.gen){store.del('pt-keep');return}
+    const k=await crypto.subtle.importKey('raw',unb64(s.k),'AES-GCM',true,['encrypt','decrypt']);
+    if((await dec(lock.iv,lock.ct,k)).check!==CHECK)return;
+    await enter(k,s.gen,s.gate);
+  }catch(e){store.del('pt-keep')}
+}
+function leave(msg,forget){
+  unsub.forEach(u=>u());unsub=[];key=null;gen=null;msgs=[];members=[];plain.clear();
+  if(forget)store.del('pt-keep');
+  $('#app').hidden=true;$('#join').hidden=false;joinView(msg);
+}
+
+/* ---- チャット ---- */
+function startChat(){
+  $('#msgs').dataset.first='1';$('#msgs').innerHTML='<p class="empty">読み込み中…</p>';
+  unsub.push(onSnapshot(query(collection(db,'messages'),orderBy('ts','desc'),limit(300)),async s=>{
+    const raw=s.docs.map(d=>({id:d.id,...d.data()})).filter(m=>m.gen===gen&&m.ts).reverse();
+    const out=[];for(const m of raw){const p=await open(m);if(p)out.push({...m,p})}
+    if(!key)return;msgs=out;render();markRead();
+  },err=>{if(key)leave('接続が切れました。もう一度入室してください。')}));
+  unsub.push(onSnapshot(collection(db,'members'),s=>{members=s.docs.map(d=>({id:d.id,...d.data()})).filter(m=>m.gen===gen);render()},()=>{}));
+}
+function render(){
+  const el=$('#msgs');
+  const others=members.filter(m=>m.id!==me);
+  $('#cnt').textContent='メンバー '+(others.length+1);
+  if(!msgs.length){el.innerHTML='<p class="empty">最初のメッセージを送ってみましょう。</p>';return}
+  const near=el.scrollHeight-el.scrollTop-el.clientHeight<120;
+  let last='',h='';
+  for(const m of msgs){
+    const k=dayKey(m.ts);if(k!==last){h+='<div class="day">'+esc(dayLabel(m.ts))+'</div>';last=k}
+    const who=m.p.nick||'メンバー',mine=m.uid===me;
+    if(m.deleted){h+='<div class="gone">'+esc(mine?'あなた':who)+'がメッセージの送信を取り消しました</div>';continue}
+    const rc=mine?others.filter(o=>(o.lastRead||0)>=m.ts).length:0;
+    const meta='<span class="meta">'+(rc?'<span>既読'+(others.length>1?' '+rc:'')+'</span>':'')+'<span>'+esc(hm(m.ts))+'</span></span>';
+    const bub='<button class="bub'+(m.kind==='stamp'?' stamp':'')+'" data-id="'+esc(m.id)+'">'+esc(m.p.text)+'</button>';
+    h+=mine?'<div class="row me"><div class="col">'+bub+'</div>'+meta+'</div>'
+      :'<div class="row"><span class="av" style="background:'+colorOf(m.uid)+'">'+esc(who.slice(0,1))+'</span><div class="col"><span class="nm">'+esc(who)+'</span>'+bub+'</div>'+meta+'</div>';
+  }
+  el.innerHTML=h;
+  if(near||el.dataset.first!=='0'){el.scrollTop=el.scrollHeight;el.dataset.first='0'}
+}
+async function markRead(){
+  if(!key||!msgs.length||readBusy||document.hidden)return;
+  const t=msgs[msgs.length-1].ts,mine=members.find(m=>m.id===me);
+  if(mine&&(mine.lastRead||0)>=t)return;
+  readBusy=true;try{await updateDoc(doc(db,'members',me),{lastRead:t})}catch(e){}readBusy=false;
+}
+async function post(text,kind){
+  text=text.trim();if(!text||!key)return false;
+  try{await setDoc(doc(db,'messages',nid()),{uid:me,gen,kind,ts:Date.now(),deleted:false,...await enc({text,nick})});return true}
+  catch(e){note('送信できませんでした。通信状態を確かめてください。');return false}
+}
+function note(t){$('#msgH').textContent='お知らせ';$('#pv').textContent=t;$('#copyBtn').hidden=true;$('#unsendBtn').hidden=true;$('#msgSheet').hidden=false}
+
+$('#stamps').innerHTML=STAMPS.map(s=>'<button type="button" data-s="'+esc(s)+'">'+esc(s)+'</button>').join('');
+$('#stamps').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(b)post(b.dataset.s,'stamp')});
+const txt=$('#txt'),send=$('#send');
+txt.addEventListener('input',()=>{send.disabled=!txt.value.trim();txt.style.height='auto';txt.style.height=Math.min(txt.scrollHeight,140)+'px'});
+txt.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&e.keyCode!==229&&matchMedia('(pointer:fine)').matches){e.preventDefault();$('#compose').requestSubmit()}});
+$('#compose').addEventListener('submit',async e=>{e.preventDefault();const v=txt.value;if(!v.trim())return;send.disabled=true;if(await post(v,'text')){txt.value='';txt.style.height='auto'}else send.disabled=false});
+$('#msgs').addEventListener('click',e=>{
+  const b=e.target.closest('.bub');if(!b)return;sel=msgs.find(m=>m.id===b.dataset.id);if(!sel)return;
+  $('#msgH').textContent='メッセージ';$('#pv').textContent=sel.p.text;$('#copyBtn').hidden=false;$('#unsendBtn').hidden=sel.uid!==me;$('#msgSheet').hidden=false;
+});
+$('#copyBtn').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(sel.p.text);$('#copyBtn').textContent='コピーしました'}catch(e){$('#copyBtn').textContent='コピーできません'}setTimeout(()=>$('#copyBtn').textContent='コピー',1500)});
+$('#unsendBtn').addEventListener('click',async()=>{if(!sel||sel.uid!==me)return;$('#msgSheet').hidden=true;try{await updateDoc(doc(db,'messages',sel.id),{deleted:true,...await enc({text:'',nick:sel.p.nick||nick})})}catch(e){note('取り消せませんでした。')}});
+$('#nickBtn').addEventListener('click',()=>{$('#nick2').value=nick;$('#nickSheet').hidden=false;$('#nick2').focus()});
+$('#nickForm').addEventListener('submit',e=>{e.preventDefault();const n=$('#nick2').value.trim();if(!n)return;nick=n;store.set('pt-nick',n);$('#nick').value=n;$('#nickSheet').hidden=true});
+$('#lockBtn').addEventListener('click',()=>leave('退室しました。',true));
+document.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',()=>b.closest('.sheet').hidden=true));
+document.querySelectorAll('.sheet').forEach(s=>s.addEventListener('click',e=>{if(e.target===s)s.hidden=true}));
+document.addEventListener('keydown',e=>{if(e.key==='Escape')document.querySelectorAll('.sheet').forEach(s=>s.hidden=true)});
+document.addEventListener('visibilitychange',markRead);
+
+/* ---- 管理者 ---- */
+$('#toAdmin').addEventListener('click',()=>{$('#join').hidden=true;$('#admin').hidden=false;$('#adminLogin').hidden=!!authA.currentUser;$('#adminPanel').hidden=!authA.currentUser});
+document.querySelectorAll('[data-back]').forEach(b=>b.addEventListener('click',()=>{$('#admin').hidden=true;$('#join').hidden=false}));
+$('#adminLogin').addEventListener('submit',async e=>{
+  e.preventDefault();$('#aErr').textContent='ログインしています…';
+  try{await signInWithEmailAndPassword(authA,$('#aEmail').value.trim(),$('#aPw').value);$('#aPw').value='';$('#aErr').textContent=''}
+  catch(x){$('#aErr').textContent='ログインできませんでした。メールアドレスとパスワードを確かめてください。'}
+});
+onAuthStateChanged(authA,u=>{$('#adminLogin').hidden=!!u;$('#adminPanel').hidden=!u;if(u)$('#aWho').textContent=u.email+' でログイン中'});
+$('#aOut').addEventListener('click',async()=>{await signOut(authA);$('#admin').hidden=true;$('#join').hidden=false});
+$('#adminPanel').addEventListener('submit',async e=>{
+  e.preventDefault();const m=$('#nMsg'),p1=$('#nPw').value,p2=$('#nPw2').value;
+  m.className='err';
+  if(p1.length<8){m.textContent='8文字以上にしてください。';return}
+  if(p1!==p2){m.textContent='2つのパスワードが一致しません。';return}
+  $('#nBtn').disabled=true;m.className='';m.textContent='保存しています…';
+  try{
+    const cur=await getDoc(doc(dbA,'config','lock'));
+    const g=((cur.exists()&&cur.data().gen)||0)+1;
+    const salt=b64(crypto.getRandomValues(new Uint8Array(16)));
+    const k=await derive(p1,salt);
+    const b=writeBatch(dbA);
+    b.set(doc(dbA,'gates',await gateOf(p1,salt)),{gen:g});
+    b.set(doc(dbA,'config','lock'),{gen:g,salt,...await enc({check:CHECK},k),updatedAt:Date.now()});
+    await b.commit();
+    $('#nPw').value='';$('#nPw2').value='';m.className='ok';m.textContent='保存しました。メンバーに新しい入室パスワードを伝えてください。';
+  }catch(x){m.className='err';m.textContent='保存できませんでした。Firestoreのルールにある管理者メールアドレスを確かめてください。'}
+  $('#nBtn').disabled=false;
+});
+$('#wipe').addEventListener('click',()=>{$('#wipe').hidden=true;$('#wipeOk').hidden=false});
+$('#wipeOk').addEventListener('click',async()=>{
+  $('#wipeOk').hidden=true;$('#wipe').hidden=false;const w=$('#wMsg');w.textContent='削除しています…';
+  try{
+    let n=0;
+    for(;;){const s=await getDocs(query(collection(dbA,'messages'),limit(400)));if(s.empty)break;const b=writeBatch(dbA);s.docs.forEach(d=>b.delete(d.ref));await b.commit();n+=s.size}
+    w.textContent=n+'件のメッセージを削除しました。';
+  }catch(x){w.textContent='削除できませんでした。'}
+});
+
+/* ---- 起動 ---- */
+$('#nick').value=store.get('pt-nick');
+onAuthStateChanged(auth,u=>{
+  if(!u)return;me=u.uid;
+  onSnapshot(doc(db,'config','lock'),s=>{
+    const prev=lock;lock=s.exists()?s.data():null;
+    if(key&&(!lock||lock.gen!==gen)){leave('入室パスワードが変更されました。新しいパスワードで入室してください。',true);return}
+    if(!key){joinView();if(prev===undefined)tryKeep()}
+  },()=>{$('#joinMsg').textContent='接続できませんでした。Firestoreの設定を確かめてください。'});
+});
+signInAnonymously(auth).catch(()=>{$('#joinMsg').textContent='接続できませんでした。Firebaseで「匿名」ログインが有効か確かめてください。'});
+</script>
+</body>
+</html>
